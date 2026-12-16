@@ -1,69 +1,123 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { GapsView, MappingView } from "@/components/GapsView";
+import { ProjectDocument } from "@/components/ProjectDocument";
+import { StatusDocument } from "@/components/StatusDocument";
+import type { Narrative } from "@/lib/ai/types";
+import type { Report } from "@/lib/analyze";
+import type { DatasetReport } from "@/lib/ingest";
+
+interface Result {
+  report: Report;
+  narrative: Narrative;
+  provider: string;
+  warning?: string;
+  mappings: DatasetReport[];
+}
+
+type Tab = "report" | "project" | "gaps" | "mapping";
 
 export default function Home() {
+  const [result, setResult] = useState<Result | null>(null);
+  const [tab, setTab] = useState<Tab>("report");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [project, setProject] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ name: string; content: string }[]>([]);
+
+  async function run(body: object) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Request failed");
+      setResult(json);
+      setProject(null);
+      setTab("report");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    setPicked(await Promise.all(files.map(async (f) => ({ name: f.name, content: await f.text() }))));
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen">
+      <div className="no-print">
+        <div className="bg-brand text-white">
+          <div className="mx-auto flex max-w-[1000px] items-center justify-between px-6 py-4">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-[0.25em] opacity-90">APMO</div>
+              <div className="text-xl font-black">Portfolio Status Studio</div>
+            </div>
+            <div className="rounded bg-white/15 px-2.5 py-1 text-xs font-semibold">Proof of concept</div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="mx-auto max-w-[1000px] px-6 py-5">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-4">
+            <button disabled={busy} onClick={() => run({ connector: "sample" })} className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-50">
+              Load sample portfolio
+            </button>
+            <span className="text-sm text-muted">or</span>
+            <input type="file" multiple accept=".csv,.json" onChange={onPick} className="max-w-[260px] text-sm" aria-label="Upload CSV or JSON files" />
+            <button disabled={busy || picked.length === 0} onClick={() => run({ files: picked })} className="rounded-lg border border-ink px-4 py-2 text-sm font-bold hover:bg-canvas disabled:opacity-40">
+              Analyze {picked.length > 0 ? `${picked.length} file${picked.length > 1 ? "s" : ""}` : "uploads"}
+            </button>
+            {busy && <span className="text-sm text-muted">Analyzing…</span>}
+            {result && (
+              <button onClick={() => window.print()} className="ml-auto rounded-lg border border-ink px-4 py-2 text-sm font-bold hover:bg-canvas">
+                Print / Save PDF
+              </button>
+            )}
+          </div>
+
+          {error && <div role="alert" className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+          {result?.warning && <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{result.warning}</div>}
+
+          {result ? (
+            <div className="mt-4 flex gap-1 border-b border-line" role="tablist">
+              {([["report", "Portfolio report"], ["project", "Project report"], ["gaps", `Gaps & conflicts (${result.report.gaps.length + result.report.findings.length})`], ["mapping", "Source mapping"]] as [Tab, string][]).map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px border-b-2 px-4 py-2 text-sm font-bold ${tab === id ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-10 text-center text-sm text-muted">Load the sample portfolio or upload CSV/JSON exports (tracker, milestones, risks, budget) to generate a status report.</p>
+          )}
         </div>
-      </main>
+      </div>
+
+      {result && (
+        <div className="px-4 pb-12 print:p-0">
+          {tab === "report" && (
+            <StatusDocument report={result.report} narrative={result.narrative} provider={result.provider} onOpenProject={(n) => { setProject(n); setTab("project"); }} />
+          )}
+          {tab === "project" && (
+            <>
+              <div className="no-print mx-auto mb-4 flex max-w-[900px] items-center gap-3 text-sm">
+                <label htmlFor="project-select" className="font-semibold">Project</label>
+                <select id="project-select" value={project ?? result.report.projects[0]?.name} onChange={(e) => setProject(e.target.value)} className="rounded-lg border border-line bg-white px-3 py-2">
+                  {result.report.projects.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+                </select>
+              </div>
+              <ProjectDocument report={result.report} name={project ?? result.report.projects[0]?.name} onBack={() => setTab("report")} />
+            </>
+          )}
+          <div className="no-print">
+            {tab === "gaps" && <GapsView report={result.report} />}
+            {tab === "mapping" && <MappingView mappings={result.mappings} />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

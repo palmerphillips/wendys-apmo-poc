@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
+/* Brand tokens. Placeholder approximations; swap for the official palette and fonts. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand: #e2203d;
+  --brand-dark: #b0132b;
+  --ink: #1f1f1f;
+  --muted: #6b6b6b;
+  --paper: #ffffff;
+  --canvas: #f6f1ea;
+  --line: #e4ddd3;
+  --green: #2e8b57;
+  --amber: #e0a100;
+  --red: #d62839;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: letter; margin: 0.5in; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .doc { box-shadow: none !important; border: none !important; padding: 0 !important; }
+  .avoid-break { break-inside: avoid; }
 }

@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# APMO Portfolio Status Studio (proof of concept)
 
-## Getting Started
+Combines project data from several sources into one branded status report, flags
+gaps and conflicts, and recommends next steps. All sample data is invented.
 
-First, run the development server:
+## Run
+Requires Node 20+.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+    npm install
+    npm run dev        # http://localhost:3000
+    npm test
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Click **Load sample portfolio**, or upload CSV/JSON exports.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
+1. `lib/connectors`  Connector contract (list/fetch). An MCP or API source implements this and returns CSV/JSON.
+2. `lib/ingest`      Matches columns to the APMO schema (`lib/schema.ts`), normalizes dates/money/RAG, merges sources, records conflicts.
+3. `lib/analyze`     Coverage gaps, cross-source conflicts, status-vs-evidence checks, per-project completeness.
+4. `lib/ai`          Narrative and recommendations. Azure OpenAI if configured (`.env.example`), otherwise rules. Only the derived report is sent to the model, never raw files. Any model failure falls back to rules with a warning.
+5. `components`      Branded status document (print to PDF), gaps view, mapping view.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Not yet built
+Real connectors, XLSX upload, user-confirmed/saved field mappings, DOCX/PPTX export,
+authentication, Entra ID auth for Azure OpenAI, official Wendy's brand assets (colors in
+`globals.css` are placeholders).
