@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BrandMark } from "@/components/Brand";
 import { GapsView, MappingView } from "@/components/GapsView";
 import { ProjectDocument } from "@/components/ProjectDocument";
 import { StatusDocument } from "@/components/StatusDocument";
@@ -62,9 +63,14 @@ export default function Home() {
       <div className="no-print">
         <div className="bg-brand text-white">
           <div className="mx-auto flex max-w-[1000px] items-center justify-between px-6 py-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-[0.25em] opacity-90">APMO</div>
-              <div className="text-xl font-black">Portfolio Status Studio</div>
+            <div className="flex items-center gap-4">
+              <div className="rounded-lg bg-white px-2 py-1 shadow-sm">
+                <BrandMark className="h-12 w-auto" />
+              </div>
+              <div>
+                <div className="text-xs font-bold uppercase tracking-[0.25em] opacity-90">APMO</div>
+                <div className="text-xl font-black">Portfolio Status Studio</div>
+              </div>
             </div>
             <div className="rounded bg-white/15 px-2.5 py-1 text-xs font-semibold">Proof of concept</div>
           </div>
