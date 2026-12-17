@@ -7,6 +7,10 @@ import { StatusDocument } from "@/components/StatusDocument";
 import type { Narrative } from "@/lib/ai/types";
 import type { Report } from "@/lib/analyze";
 import type { DatasetReport } from "@/lib/ingest";
+import { analyzeLocally } from "@/lib/runLocal";
+
+/** Static (GitHub Pages) build: no server, analysis runs in the browser. */
+const STATIC = process.env.NEXT_PUBLIC_STATIC === "1";
 
 interface Result {
   report: Report;
@@ -30,9 +34,14 @@ export default function Home() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Request failed");
+      let json: Result;
+      if (STATIC) {
+        json = await analyzeLocally(body);
+      } else {
+        const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        json = await res.json();
+        if (!res.ok) throw new Error((json as unknown as { error?: string }).error ?? "Request failed");
+      }
       setResult(json);
       setProject(null);
       setTab("report");
@@ -91,7 +100,10 @@ export default function Home() {
               ))}
             </div>
           ) : (
-            <p className="mt-10 text-center text-sm text-muted">Load the sample portfolio or upload CSV/JSON exports (tracker, milestones, risks, budget) to generate a status report.</p>
+            <p className="mt-10 text-center text-sm text-muted">
+              Load the sample portfolio or upload CSV/JSON exports (tracker, milestones, risks, budget) to generate a status report.
+              {STATIC && <><br />This demo runs entirely in your browser. Uploaded files are not sent anywhere.</>}
+            </p>
           )}
         </div>
       </div>

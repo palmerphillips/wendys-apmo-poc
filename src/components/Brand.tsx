@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-const LOGO_CANDIDATES = ["/brand/logo.svg", "/brand/logo.png"];
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const LOGO_CANDIDATES = [`${BASE}/brand/logo.svg`, `${BASE}/brand/logo.png`];
 
 /** Shows the official logo if one has been dropped into public/brand, otherwise a text wordmark. */
 export function BrandMark() {
